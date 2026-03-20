@@ -48,6 +48,29 @@ hcclComm::~hcclComm()
     communicator_ = nullptr;
 }
 
+HcclResult hcclComm::CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, const std::string &kernelName)
+{
+    CHK_SMART_PTR_NULL(communicator_);
+    CHK_RET(communicator_->CustAiCpuKernelLaunch(stream, addr, kernelName));
+    return HCCL_SUCCESS;
+}
+
+// cwh tilexr init
+HcclResult hcclComm::TileXrInit(const rtStream_t stream, void **tileContext)
+{
+    CHK_SMART_PTR_NULL(communicator_);
+    CHK_RET(communicator_->TileXrInit(stream, tileContext));
+    return HCCL_SUCCESS;
+}
+
+// cwh tilexr daemon
+HcclResult hcclComm::TileXrDaemon(const rtStream_t stream, void *tileContext)
+{
+    CHK_SMART_PTR_NULL(communicator_);
+    CHK_RET(communicator_->TileXrDaemon(stream, tileContext));
+    return HCCL_SUCCESS;
+}
+
 HcclResult hcclComm::ReleaseSubComms() const
 {
     CHK_SMART_PTR_NULL(communicator_);

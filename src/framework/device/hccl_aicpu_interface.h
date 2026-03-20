@@ -16,6 +16,10 @@
 extern "C" {
 __attribute__((visibility("default"))) uint32_t RunAicpuKfcResInitV2(void *args);
 __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *args);
+
+// cwh add define
+__attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args);
+__attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args);
 }
 
 #endif // __MC2_AICPU_INTERFACE_HPP__

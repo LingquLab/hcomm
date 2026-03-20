@@ -110,6 +110,22 @@ public:
     explicit HcclCommunicator(const CommConfig &commConfig);
 
     virtual ~HcclCommunicator();
+	
+	// cwh add define
+	HcclResult CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, const std::string &kernelName);
+	HcclResult CustAiCpuKernelLaunchAndSync(const rtStream_t stream, u64 addr, const std::string &kernelName);
+
+	// cwh tilexr initializedFlag_
+	HcclResult TileXrInit(const rtStream_t stream, void **tileContext);
+	HcclResult TileXrDeInit();
+
+	// cwh tilexr daemon
+	HcclResult TileXrDaemon(const rtStream_t stream, void *tileContext);
+
+	// cwh tilexr dataSize
+	DeviceMem tileXrCtxDev_;
+	TileXrContext tileXrCtxHost_;
+	aclrtStream tileXrStreams_[TILEXR_AIV_STREAM_MAX_NUM];
 
     virtual HcclResult Stop();
     virtual HcclResult Resume();

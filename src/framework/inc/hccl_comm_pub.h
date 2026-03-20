@@ -43,6 +43,15 @@ class hcclComm {
 public:
     explicit hcclComm(u64 inCCLbufferSize = 0, u64 outCCLbufferSize = 0, std::string identifier = "", std::string cclBuffName = "");
     ~hcclComm();
+	
+	// cwh add define
+	HcclResult CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, const std::string &kernelName);
+
+	// cwh tilexr init
+	HcclResult TileXrInit(const rtStream_t stream, void **tileContext);
+
+	// cwh tilexr daemon
+	HcclResult TileXrDaemon(const rtStream_t stream, void *tileContext);
 
     /**********************************************************************
      函 数 名  : hcclComm::init

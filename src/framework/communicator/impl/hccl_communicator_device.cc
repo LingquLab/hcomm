@@ -96,6 +96,29 @@ namespace hccl
     {
     }
 
+	// cwh add define
+    HcclResult HcclCommunicator::CustAiCpuKernelLaunch(const rtStream_t stm, u64 addr, const std::string &kernelName)
+    {
+        return HCCL_SUCCESS;
+    }
+
+    // cwh tilexr initializedFlag_
+    HcclResult HcclCommunicator::TileXrInit(const rtStream_t stream, void **tileContext)
+    {
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult HcclCommunicator::TileXrDeInit()
+    {
+        return HCCL_SUCCESS;
+    }
+
+    // cwh tilexr daemon
+    HcclResult HcclCommunicator::TileXrDaemon(const rtStream_t stream, void *tileContext)
+    {
+        return HCCL_SUCCESS;
+    }
+
     HcclResult HcclCommunicator::Init(HcclCommParams &params, const RankTable_t &rankTable)
     {
         return HCCL_SUCCESS;

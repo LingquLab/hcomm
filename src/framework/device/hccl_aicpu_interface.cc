@@ -115,4 +115,161 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
     HCCL_INFO("end RunAicpuRpcSrvLaunchV2");
     return 0;
 }
+
+// cwh add kernel entry
+__attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args) {
+    HCCL_INFO("[cwh][%s] enter", __func__);
+
+    if (!args) {
+        HCCL_ERROR("[cwh][%s] args is null.");
+        return HCCL_E_PARA;
+    }
+
+    KFCResInitTask *ctxArgs = reinterpret_cast<KFCResInitTask *>(args);
+    if (!ctxArgs->context) {
+        HCCL_ERROR("[cwh][%s] args context is null.");
+        return HCCL_E_PARA;
+    }
+
+    TileXrContext *tileCtx = reinterpret_cast<TileXrContext *>(ctxArgs->context);
+    TileXrStreamInfo &streamInfo = tileCtx->streamInfo;
+    u32 streamNum = streamInfo.streamNum;
+
+    uint32_t devId = 0;
+    CHK_RET(hrtDrvGetLocalDevIDByHostDevID(tileCtx->devId, &devId));
+
+    HCCL_INFO("[cwh][%s] tilexr collect begin", __func__);
+
+    for (u32 i = 0; i < streamNum; i++) {
+        streamInfo.statusList[i] = 0;
+        streamInfo.sqBaseList[i] = 0;
+        streamInfo.taskIdList[i] = 0;
+        CHK_RET(QuerySqStatusByType(devId, streamInfo.sqidList[i], DRV_SQCQ_PROP_SQ_HEAD,
+            streamInfo.headList[i]));
+        CHK_RET(QuerySqStatusByType(devId, streamInfo.sqidList[i], DRV_SQCQ_PROP_SQ_TAIL,
+            streamInfo.tailList[i]));
+        CHK_RET(QuerySqStatusByType(devId, streamInfo.sqidList[i], DRV_SQCQ_PROP_SQ_DEPTH,
+            streamInfo.depthList[i]));
+        u64 sqAddr = 0;
+        CHK_RET(QuerySqBaseAddr(devId, streamInfo.sqidList[i], sqAddr));
+        streamInfo.sqBaseList[i] = sqAddr;
+
+        // HCCL_DEBUG("[cwh][%s] tilexr collect [%u] done. status[%u] id[%u] sqid[%u] head[%u] "
+        //     "tail[%u] depth[%u] taskId[%u] sqBaseAddr[%p]",
+        //     __func__, i, streamInfo.statusList[i], streamInfo.idList[i],
+        //     streamInfo.sqidList[i], streamInfo.headList[i], streamInfo.tailList[i],
+        //     streamInfo.depthList[i], streamInfo.taskIdList[i], streamInfo.sqBaseList[i]);
+    }
+
+    HCCL_INFO("[cwh][%s] tilexr collect end", __func__);
+
+    return HCCL_SUCCESS;
+}
+
+__attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args) {
+    HCCL_INFO("[cwh][%s] enter", __func__);
+
+    if (!args) {
+        HCCL_ERROR("[cwh][%s] args is null.");
+        return HCCL_E_PARA;
+    }
+
+    KFCResInitTask *ctxArgs = reinterpret_cast<KFCResInitTask *>(args);
+    if (!ctxArgs->context) {
+        HCCL_ERROR("[cwh][%s] args context is null.");
+        return HCCL_E_PARA;
+    }
+
+    TileXrContext *tileCtx = reinterpret_cast<TileXrContext *>(ctxArgs->context);
+    TileXrStreamInfo &streamInfo = tileCtx->streamInfo;
+
+    uint32_t devId = 0;
+    CHK_RET(hrtDrvGetLocalDevIDByHostDevID(tileCtx->devId, &devId));
+
+    HCCL_INFO("[cwh][%s] tilexr daemon begin", __func__);
+
+    uint32_t oldTailList[TILEXR_AIV_STREAM_USE_NUM] = {0};
+    uint32_t *sqidList = reinterpret_cast<uint32_t *>(streamInfo.sqidList);
+    uint32_t *headList = reinterpret_cast<uint32_t *>(streamInfo.headList);
+    uint32_t *tailList = reinterpret_cast<uint32_t *>(streamInfo.tailList);
+    uint32_t *depthList = reinterpret_cast<uint32_t *>(streamInfo.depthList);
+    uint32_t *statusList = reinterpret_cast<uint32_t *>(streamInfo.statusList);
+    uint64_t *sqBaseList = reinterpret_cast<uint64_t *>(streamInfo.sqBaseList);
+
+    for (uint32_t i = 0; i < TILEXR_AIV_STREAM_USE_NUM; i++) {
+        CHK_RET(QuerySqStatusByType(devId, sqidList[i], DRV_SQCQ_PROP_SQ_HEAD, headList[i]));
+        CHK_RET(QuerySqStatusByType(devId, sqidList[i], DRV_SQCQ_PROP_SQ_TAIL, tailList[i]));
+        CHK_RET(QuerySqStatusByType(devId, sqidList[i], DRV_SQCQ_PROP_SQ_DEPTH, depthList[i]));
+
+        oldTailList[i] = tailList[i];
+    }
+    uint32_t localDepth = depthList[0];
+    uint32_t exitSignalNum = 0;
+
+    while (true) {
+        for (uint32_t i = 0; i < TILEXR_AIV_STREAM_USE_NUM; i++) {
+            uint32_t newTail = tailList[i];
+
+            if (oldTailList[i] == newTail) {
+                std::this_thread::sleep_for(std::chrono::microseconds(100));
+                continue;
+            }
+
+            HCCL_DEBUG("[cwh][%s] detect new tail. devId[%u] i[%d] newTail[%u] oldTail[%u]",
+                __func__, devId, i, newTail, oldTailList[i]);
+
+            TileXrStarsMemcpyAsyncSqe* sqeCur = reinterpret_cast<TileXrStarsMemcpyAsyncSqe*>(sqBaseList[i]) + oldTailList[i];
+            HCCL_DEBUG("[cwh][%s] detect new sqe. devId[%u] i[%d] sqeCur[%p] length[%u] type[%u]",
+                __func__, devId, i, sqeCur, sqeCur->length, sqeCur->header.type);
+
+            uint32_t *srcAddr = (uint32_t *)*(uint64_t*)(&sqeCur->src_addr_low);
+            uint32_t *dstAddr = (uint32_t *)*(uint64_t*)(&sqeCur->dst_addr_low);
+
+            HCCL_DEBUG("[cwh][%s] detect new sqe mem value before. devId[%u] i[%d] sqeCur[%p] "
+                "length[%u] type[%u] srcValue[%u] dstValue[%u]",
+                __func__, devId, i, sqeCur, sqeCur->length, sqeCur->header.type, *srcAddr, *dstAddr);
+
+            // config Sq DB with newTail
+            CHK_RET(ConfigSqStatusByType(devId, sqidList[i], DRV_SQCQ_PROP_SQ_TAIL, newTail));
+
+            int sqeCnt = (newTail + localDepth - oldTailList[i]) % localDepth;
+            (void)sqeCnt;
+
+            oldTailList[i] = newTail;
+
+            HCCL_INFO("[cwh][%s] detect new sqe mem value after. devId[%u] i[%d] sqeCur[%p] "
+                "length[%u] type[%u] srcValue[%u] dstValue[%u]",
+                __func__, devId, i, sqeCur, sqeCur->length, sqeCur->header.type, *srcAddr, *dstAddr);
+        }
+
+        for (uint32_t i = 0; i < TILEXR_AIV_STREAM_USE_NUM; i++) {
+            CHK_RET(QuerySqStatusByType(devId, sqidList[i], DRV_SQCQ_PROP_SQ_HEAD, headList[i]));
+        }
+
+        exitSignalNum = 0;
+        for (uint32_t i = 0; i < TILEXR_AIV_STREAM_USE_NUM; i++) {
+            // 收到退出信号 && 没有未处理 sqes
+            uint32_t status = statusList[i];
+            if (status == 1U && (oldTailList[i] == tailList[i])) {
+                HCCL_INFO("[cwh][%s] stream[%u] received exit && no sqes left. tail[%u] == oldTail[%u]",
+                    __func__, i, tailList[i], oldTailList[i]);
+                exitSignalNum++;
+            } else {
+                break;
+            }
+        }
+        // 所有 stream 都退出
+        if (exitSignalNum == TILEXR_AIV_STREAM_USE_NUM) {
+            HCCL_INFO("[cwh][%s] all streams received exit", __func__);
+            break;
+        }
+
+        std::this_thread::sleep_for(std::chrono::microseconds(1));
+    }
+
+    HCCL_INFO("[cwh][%s] tilexr daemon end", __func__);
+
+    return HCCL_SUCCESS;
+}
+
 }  // extern "C"

@@ -17,6 +17,81 @@
 extern "C" {
 #endif // __cplusplus
 
+// cwh aicore/aicpu stars 相关结构体
+typedef struct TileXrStarsSqeHeaderDef {
+	uint8_t type : 6;
+	uint8_t l1Lock : 1;
+	uint8_t l1Unlock : 1;
+	uint8_t ie : 2;
+	uint8_t preP : 2;
+	uint8_t postP : 2;
+	uint8_t wrCqe : 1;
+	uint8_t reserved : 1;
+	uint16_t blockDim;
+	uint16_t rtStreamId;
+	uint16_t taskId;
+} TileXrStarsSqeHeader;
+
+typedef struct TileXrStarsMemcpyAsyncSqeDef {
+	TileXrStarsSqeHeader header;
+	uint32_t res3;
+	/* *******12 bytes********* */
+	uint16_t res4;
+	uint8_t kernel_credit;
+	uint8_t ptr_mode : 1;
+	uint8_t res5 : 7;
+	/* *******16 bytes********* */
+	uint32_t opcode : 8;
+	uint32_t ie2 : 1;
+	uint32_t sssv : 1;
+	uint32_t dssv : 1;
+	uint32_t sns : 1;
+	uint32_t dns : 1;
+	uint32_t qos : 4;
+	uint32_t sro : 1;
+	uint32_t dro : 1;
+	uint32_t partid : 8;
+	uint32_t mpam : 1;
+	uint32_t res6 : 4;
+	/* *******20 bytes********* */
+	uint16_t src_streamid;
+	uint16_t src_sub_streamid;
+	uint16_t dst_streamid;
+	uint16_t dst_sub_streamid;
+	/* *******28 bytes********* */
+	uint32_t length;
+    uint32_t src_addr_low;
+    uint32_t src_addr_high;
+    uint32_t dst_addr_low;
+    uint32_t dst_addr_high;
+
+    uint8_t linkType;
+    uint8_t resvered[3];
+    uint32_t reslast[3];
+} TileXrStarsMemcpyAsyncSqe;
+
+const uint32_t TILEXR_AIV_STREAM_USE_NUM = 32;
+const uint32_t TILEXR_AIV_STREAM_MAX_NUM = 64;
+
+typedef struct TileXrStreamInfoDef {
+    TileXrStarsMemcpyAsyncSqe starsMemcpyAsyncSqeDefault[TILEXR_AIV_STREAM_MAX_NUM];
+    uint32_t streamNum = TILEXR_AIV_STREAM_MAX_NUM;
+    uint32_t statusList[TILEXR_AIV_STREAM_MAX_NUM];  // 状态同步标记位, 每个stream一个, uint32_t*
+    uint32_t headList[TILEXR_AIV_STREAM_MAX_NUM];  // head数组首地址 HBM, uint32_t*
+    uint32_t tailList[TILEXR_AIV_STREAM_MAX_NUM];  // tail数组首地址 HBM, uint32_t*
+    uint32_t depthList[TILEXR_AIV_STREAM_MAX_NUM];  // depth数组首地址 HBM, uint32_t*
+    int32_t idList[TILEXR_AIV_STREAM_MAX_NUM];  // streamId数组首地址 HBM, uint32_t*
+    uint32_t sqidList[TILEXR_AIV_STREAM_MAX_NUM];  // streamSqId数组首地址 HBM, uint32_t*
+    uint32_t taskIdList[TILEXR_AIV_STREAM_MAX_NUM];  // taskId数组首地址 HBM, uint32_t*
+    uint64_t sqBaseList[TILEXR_AIV_STREAM_MAX_NUM];  // stream内部队列地址数组首地址 HBM, uint64_t*
+} TileXrStreamInfo;
+
+// cwh aicore/aicpu context, 所有信息存放的位置
+typedef struct TileXrContextDef {
+    uint32_t devId;
+    TileXrStreamInfo streamInfo;
+} TileXrContext;	
+
 /**
  * @brief HCCL functions return value definition
  */

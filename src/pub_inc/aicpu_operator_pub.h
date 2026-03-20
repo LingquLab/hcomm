@@ -138,6 +138,9 @@ struct HcclCombinOpParam {
 
     u64 capabilityPtr = 0; // 通信能力信息结构体在Device上的地址
     u64 capabilitySize = 0; // 通信能力信息结构体size
+	
+	// cwh add tilexr context for mc2WorkSpace
+	u64 tileXrContext = 0;
 };
 
 struct HcclKFCTilingData {
