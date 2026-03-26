@@ -116,18 +116,17 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
     return 0;
 }
 
-// cwh add kernel entry
 __attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args) {
-    HCCL_INFO("[cwh][%s] enter", __func__);
+    HCCL_INFO("[TileXR][%s] enter", __func__);
 
     if (!args) {
-        HCCL_ERROR("[cwh][%s] args is null.");
+        HCCL_ERROR("[TileXR][%s] args is null", __func__);
         return HCCL_E_PARA;
     }
 
     KFCResInitTask *ctxArgs = reinterpret_cast<KFCResInitTask *>(args);
     if (!ctxArgs->context) {
-        HCCL_ERROR("[cwh][%s] args context is null.");
+        HCCL_ERROR("[TileXR][%s] args context is null", __func__);
         return HCCL_E_PARA;
     }
 
@@ -138,7 +137,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args) {
     uint32_t devId = 0;
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(tileCtx->devId, &devId));
 
-    HCCL_INFO("[cwh][%s] tilexr collect begin", __func__);
+    HCCL_INFO("[TileXR][%s] collect stream SQ info begin, streamNum[%u]", __func__, streamNum);
 
     for (u32 i = 0; i < streamNum; i++) {
         streamInfo.statusList[i] = 0;
@@ -153,30 +152,24 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args) {
         u64 sqAddr = 0;
         CHK_RET(QuerySqBaseAddr(devId, streamInfo.sqidList[i], sqAddr));
         streamInfo.sqBaseList[i] = sqAddr;
-
-        // HCCL_DEBUG("[cwh][%s] tilexr collect [%u] done. status[%u] id[%u] sqid[%u] head[%u] "
-        //     "tail[%u] depth[%u] taskId[%u] sqBaseAddr[%p]",
-        //     __func__, i, streamInfo.statusList[i], streamInfo.idList[i],
-        //     streamInfo.sqidList[i], streamInfo.headList[i], streamInfo.tailList[i],
-        //     streamInfo.depthList[i], streamInfo.taskIdList[i], streamInfo.sqBaseList[i]);
     }
 
-    HCCL_INFO("[cwh][%s] tilexr collect end", __func__);
+    HCCL_INFO("[TileXR][%s] collect stream SQ info end", __func__);
 
     return HCCL_SUCCESS;
 }
 
 __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args) {
-    HCCL_INFO("[cwh][%s] enter", __func__);
+    HCCL_INFO("[TileXR][%s] enter", __func__);
 
     if (!args) {
-        HCCL_ERROR("[cwh][%s] args is null.");
+        HCCL_ERROR("[TileXR][%s] args is null", __func__);
         return HCCL_E_PARA;
     }
 
     KFCResInitTask *ctxArgs = reinterpret_cast<KFCResInitTask *>(args);
     if (!ctxArgs->context) {
-        HCCL_ERROR("[cwh][%s] args context is null.");
+        HCCL_ERROR("[TileXR][%s] args context is null", __func__);
         return HCCL_E_PARA;
     }
 
@@ -186,7 +179,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
     uint32_t devId = 0;
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(tileCtx->devId, &devId));
 
-    HCCL_INFO("[cwh][%s] tilexr daemon begin", __func__);
+    HCCL_INFO("[TileXR][%s] daemon begin", __func__);
 
     uint32_t oldTailList[TILEXR_AIV_STREAM_USE_NUM] = {0};
     uint32_t *sqidList = reinterpret_cast<uint32_t *>(streamInfo.sqidList);
@@ -215,17 +208,17 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
                 continue;
             }
 
-            HCCL_DEBUG("[cwh][%s] detect new tail. devId[%u] i[%d] newTail[%u] oldTail[%u]",
+            HCCL_DEBUG("[TileXR][%s] detect new tail. devId[%u] i[%d] newTail[%u] oldTail[%u]",
                 __func__, devId, i, newTail, oldTailList[i]);
 
             TileXrStarsMemcpyAsyncSqe* sqeCur = reinterpret_cast<TileXrStarsMemcpyAsyncSqe*>(sqBaseList[i]) + oldTailList[i];
-            HCCL_DEBUG("[cwh][%s] detect new sqe. devId[%u] i[%d] sqeCur[%p] length[%u] type[%u]",
+            HCCL_DEBUG("[TileXR][%s] detect new sqe. devId[%u] i[%d] sqeCur[%p] length[%u] type[%u]",
                 __func__, devId, i, sqeCur, sqeCur->length, sqeCur->header.type);
 
             uint32_t *srcAddr = (uint32_t *)*(uint64_t*)(&sqeCur->src_addr_low);
             uint32_t *dstAddr = (uint32_t *)*(uint64_t*)(&sqeCur->dst_addr_low);
 
-            HCCL_DEBUG("[cwh][%s] detect new sqe mem value before. devId[%u] i[%d] sqeCur[%p] "
+            HCCL_DEBUG("[TileXR][%s] detect new sqe mem value before. devId[%u] i[%d] sqeCur[%p] "
                 "length[%u] type[%u] srcValue[%u] dstValue[%u]",
                 __func__, devId, i, sqeCur, sqeCur->length, sqeCur->header.type, *srcAddr, *dstAddr);
 
@@ -237,7 +230,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
 
             oldTailList[i] = newTail;
 
-            HCCL_INFO("[cwh][%s] detect new sqe mem value after. devId[%u] i[%d] sqeCur[%p] "
+            HCCL_INFO("[TileXR][%s] detect new sqe mem value after. devId[%u] i[%d] sqeCur[%p] "
                 "length[%u] type[%u] srcValue[%u] dstValue[%u]",
                 __func__, devId, i, sqeCur, sqeCur->length, sqeCur->header.type, *srcAddr, *dstAddr);
         }
@@ -251,7 +244,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
             // 收到退出信号 && 没有未处理 sqes
             uint32_t status = statusList[i];
             if (status == 1U && (oldTailList[i] == tailList[i])) {
-                HCCL_INFO("[cwh][%s] stream[%u] received exit && no sqes left. tail[%u] == oldTail[%u]",
+                HCCL_INFO("[TileXR][%s] stream[%u] received exit && no sqes left. tail[%u] == oldTail[%u]",
                     __func__, i, tailList[i], oldTailList[i]);
                 exitSignalNum++;
             } else {
@@ -260,14 +253,14 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
         }
         // 所有 stream 都退出
         if (exitSignalNum == TILEXR_AIV_STREAM_USE_NUM) {
-            HCCL_INFO("[cwh][%s] all streams received exit", __func__);
+            HCCL_INFO("[TileXR][%s] all streams received exit", __func__);
             break;
         }
 
         std::this_thread::sleep_for(std::chrono::microseconds(1));
     }
 
-    HCCL_INFO("[cwh][%s] tilexr daemon end", __func__);
+    HCCL_INFO("[TileXR][%s] daemon end", __func__);
 
     return HCCL_SUCCESS;
 }

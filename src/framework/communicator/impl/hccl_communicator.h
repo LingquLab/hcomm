@@ -110,22 +110,13 @@ public:
     explicit HcclCommunicator(const CommConfig &commConfig);
 
     virtual ~HcclCommunicator();
-	
-	// cwh add define
-	HcclResult CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, const std::string &kernelName);
-	HcclResult CustAiCpuKernelLaunchAndSync(const rtStream_t stream, u64 addr, const std::string &kernelName);
 
-	// cwh tilexr initializedFlag_
-	HcclResult TileXrInit(const rtStream_t stream, void **tileContext);
-	HcclResult TileXrDeInit();
+    HcclResult CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, const std::string &kernelName);
+    HcclResult CustAiCpuKernelLaunchAndSync(const rtStream_t stream, u64 addr, const std::string &kernelName);
 
-	// cwh tilexr daemon
-	HcclResult TileXrDaemon(const rtStream_t stream, void *tileContext);
-
-	// cwh tilexr dataSize
-	DeviceMem tileXrCtxDev_;
-	TileXrContext tileXrCtxHost_;
-	aclrtStream tileXrStreams_[TILEXR_AIV_STREAM_MAX_NUM];
+    HcclResult TileXrInit(const rtStream_t stream, void **tileContext);
+    HcclResult TileXrDeInit();
+    HcclResult TileXrDaemon(const rtStream_t stream, void *tileContext);
 
     virtual HcclResult Stop();
     virtual HcclResult Resume();
@@ -1136,6 +1127,11 @@ private:
     std::function<bool()> getAicpuCommState_; // 获取自定义算子aicpu通信域是否初始化
     bool isInvalidComm_ { false };
     std::function<HcclResult()> releaseChannel_ = nullptr;
+
+    // TileXR context: host-side metadata, device-side allocation, and stream pool
+    DeviceMem tileXrCtxDev_;
+    TileXrContext tileXrCtxHost_;
+    aclrtStream tileXrStreams_[TILEXR_AIV_STREAM_MAX_NUM];
 };
 }  // end namespace hccl
 #endif  // HCCL_IMPL_BASE_H

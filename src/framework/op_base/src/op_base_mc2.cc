@@ -103,11 +103,11 @@ HcclResult HcclCustAiCpuKernelLaunch(HcclComm comm, void* stream, u64 addr, cons
 
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     string commIdentifier = hcclComm->GetIdentifier();
-    HCCL_INFO("[cwh][%s] begin", __func__);
+    HCCL_INFO("[TileXR][%s] begin", __func__);
 
     CHK_RET(hcclComm->CustAiCpuKernelLaunch(stream, addr, kernelName));
 
-    HCCL_INFO("[cwh][%s] end", __func__);
+    HCCL_INFO("[TileXR][%s] end", __func__);
 
     return HCCL_SUCCESS;
 }
@@ -120,11 +120,11 @@ HcclResult TileXrInit(HcclComm comm, const rtStream_t stream, void **tileContext
 
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     string commIdentifier = hcclComm->GetIdentifier();
-    HCCL_INFO("[cwh][%s] begin", __func__);
+    HCCL_INFO("[TileXR][%s] begin", __func__);
 
     CHK_RET(hcclComm->TileXrInit(stream, tileContext));
 
-    HCCL_INFO("[cwh][%s] end", __func__);
+    HCCL_INFO("[TileXR][%s] end", __func__);
     return HCCL_SUCCESS;
 }
 
@@ -136,11 +136,11 @@ HcclResult TileXrDaemon(HcclComm comm, const rtStream_t stream, void *tileContex
 
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     string commIdentifier = hcclComm->GetIdentifier();
-    HCCL_INFO("[cwh][%s] begin", __func__);
+    HCCL_INFO("[TileXR][%s] begin", __func__);
 
     CHK_RET(hcclComm->TileXrDaemon(stream, tileContext));
 
-    HCCL_INFO("[cwh][%s] end", __func__);
+    HCCL_INFO("[TileXR][%s] end", __func__);
     return HCCL_SUCCESS;
 }
 

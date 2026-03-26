@@ -313,18 +313,16 @@ namespace hccl
             UnRegisterFromSnapshot();
         }
 
-		// cwh tilexr deinit
         TileXrDeInit();
 
         HCCL_DEBUG("~HcclCommunicator success.");
     }
 
-	// cwh add define
     HcclResult HcclCommunicator::CustAiCpuKernelLaunch(const rtStream_t stm, u64 addr, const std::string &kernelName)
     {
-        HCCL_INFO("[cwh][%s] begin %s addr[%p]", __func__, kernelName.c_str(), addr);
+        HCCL_INFO("[TileXR][%s] begin %s addr[%p]", __func__, kernelName.c_str(), addr);
         CHK_RET(AiCpuKernelLaunch(stm, addr, kernelName));
-        HCCL_INFO("[cwh][%s] end %s addr[%p]", __func__, kernelName.c_str(), addr);
+        HCCL_INFO("[TileXR][%s] end %s addr[%p]", __func__, kernelName.c_str(), addr);
         return HCCL_SUCCESS;
     }
 
@@ -335,16 +333,15 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
-    // cwh tilexr init
     HcclResult HcclCommunicator::TileXrInit(const rtStream_t stream, void **tileContext)
     {
-        HCCL_INFO("[cwh][%s] begin", __func__);
+        HCCL_INFO("[TileXR][%s] begin", __func__);
 
         TileXrStreamInfo &streamInfo = tileXrCtxHost_.streamInfo;
         tileXrCtxHost_.devId = deviceLogicId_;
 
-        aclrtStream tmpStream; 
-        aclrtCreateStream(&tmpStream);
+        aclrtStream tmpStream = nullptr;
+        (void)aclrtCreateStream(&tmpStream);
 
         for (uint32_t i = 0; i < TILEXR_AIV_STREAM_MAX_NUM; i++) {
             uint32_t t = TILEXR_AIV_STREAM_MAX_NUM - i - 1;
@@ -353,12 +350,10 @@ namespace hccl
 
             aclrtStreamGetId(tileXrStreams_[t], &streamInfo.idList[t]);
             rtStreamGetSqid(tileXrStreams_[t], &streamInfo.sqidList[t]);
-            // HCCL_DEBUG("[cwh][%s] tilexr stream info. devId[%d] t[%d] id[%d] sqId[%d]\n",
-            //     __func__, deviceLogicId_, t, streamInfo.idList[t], streamInfo.sqidList[t]);
         }
 
         std::vector<TileXrStarsMemcpyAsyncSqe> sqes(TILEXR_AIV_STREAM_MAX_NUM, TileXrStarsMemcpyAsyncSqe {
-            .header = { 11 }, // .type = RT_STARS_SQE_TYPE_SDMA;
+            .header = { 11 }, // type = RT_STARS_SQE_TYPE_SDMA
             .kernel_credit = 240U,
             .sssv     = 1,
             .dssv     = 1,
@@ -374,13 +369,13 @@ namespace hccl
         CHK_RET(hrtMemSyncCopy(tileXrCtxDev_.ptr(), sizeof(TileXrContext), &tileXrCtxHost_,
             sizeof(TileXrContext), HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
 
-        CHK_RET(CustAiCpuKernelLaunchAndSync(tmpStream, reinterpret_cast<u64>(tileXrCtxDev_.ptr()), "RunAicpuTileXrInit"));
-
-        aclrtDestroyStream(tmpStream);
+        HcclResult ret = CustAiCpuKernelLaunchAndSync(tmpStream, reinterpret_cast<u64>(tileXrCtxDev_.ptr()), "RunAicpuTileXrInit");
+        (void)aclrtDestroyStream(tmpStream);
+        CHK_RET(ret);
 
         *tileContext = reinterpret_cast<void*>(tileXrCtxDev_.ptr());
 
-        HCCL_INFO("[cwh][%s] end", __func__);
+        HCCL_INFO("[TileXR][%s] end", __func__);
         return HCCL_SUCCESS;
     }
 
@@ -389,16 +384,15 @@ namespace hccl
         for (uint32_t i = 0; i < TILEXR_AIV_STREAM_MAX_NUM; i++) {
             hrtStreamDestroy(tileXrStreams_[i]);
         }
-        HCCL_INFO("[cwh][%s] end", __func__);
+        HCCL_INFO("[TileXR][%s] done", __func__);
         return HCCL_SUCCESS;
     }
 
-    // cwh tilexr daemon
     HcclResult HcclCommunicator::TileXrDaemon(const rtStream_t stream, void *tileContext)
     {
-        HCCL_INFO("[cwh][%s] begin", __func__);
+        HCCL_INFO("[TileXR][%s] begin", __func__);
         CHK_RET(CustAiCpuKernelLaunch(stream, reinterpret_cast<u64>(tileContext), "RunAicpuTileXrDaemon"));
-        HCCL_INFO("[cwh][%s] end", __func__);
+        HCCL_INFO("[TileXR][%s] end", __func__);
         return HCCL_SUCCESS;
     }
 
@@ -6887,9 +6881,8 @@ namespace hccl
             }
         }
 
-		// cwh add
         combinOparaPtr->tileXrContext = reinterpret_cast<u64>(tileXrCtxDev_.ptr());
-        HCCL_INFO("[cwh][%s] copy tilexr context to mc2 context. rankId[%u] tileXrContext[%p]",
+        HCCL_INFO("[TileXR][%s] copy tilexr context to mc2 context. rankId[%u] tileXrContext[%p]",
             __func__, userRank_, tileXrCtxDev_.ptr());
 
         // 将通信数据拷贝到device侧，供AICPU算法编排使用

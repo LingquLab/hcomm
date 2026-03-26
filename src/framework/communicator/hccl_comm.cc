@@ -55,7 +55,6 @@ HcclResult hcclComm::CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, co
     return HCCL_SUCCESS;
 }
 
-// cwh tilexr init
 HcclResult hcclComm::TileXrInit(const rtStream_t stream, void **tileContext)
 {
     CHK_SMART_PTR_NULL(communicator_);
@@ -63,7 +62,6 @@ HcclResult hcclComm::TileXrInit(const rtStream_t stream, void **tileContext)
     return HCCL_SUCCESS;
 }
 
-// cwh tilexr daemon
 HcclResult hcclComm::TileXrDaemon(const rtStream_t stream, void *tileContext)
 {
     CHK_SMART_PTR_NULL(communicator_);

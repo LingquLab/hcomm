@@ -17,7 +17,7 @@
 extern "C" {
 #endif // __cplusplus
 
-// cwh aicore/aicpu stars 相关结构体
+// TileXR AICore/AICPU STARS SQE 结构体定义
 typedef struct TileXrStarsSqeHeaderDef {
 	uint8_t type : 6;
 	uint8_t l1Lock : 1;
@@ -66,7 +66,7 @@ typedef struct TileXrStarsMemcpyAsyncSqeDef {
     uint32_t dst_addr_high;
 
     uint8_t linkType;
-    uint8_t resvered[3];
+    uint8_t reserved[3];
     uint32_t reslast[3];
 } TileXrStarsMemcpyAsyncSqe;
 
@@ -86,11 +86,11 @@ typedef struct TileXrStreamInfoDef {
     uint64_t sqBaseList[TILEXR_AIV_STREAM_MAX_NUM];  // stream内部队列地址数组首地址 HBM, uint64_t*
 } TileXrStreamInfo;
 
-// cwh aicore/aicpu context, 所有信息存放的位置
+// TileXR AICPU 上下文，包含设备 ID 和流信息
 typedef struct TileXrContextDef {
     uint32_t devId;
     TileXrStreamInfo streamInfo;
-} TileXrContext;	
+} TileXrContext;
 
 /**
  * @brief HCCL functions return value definition
