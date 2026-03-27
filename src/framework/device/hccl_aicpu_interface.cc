@@ -262,6 +262,11 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
 
     HCCL_INFO("[TileXR][%s] daemon end", __func__);
 
+    // reset status
+    for (uint32_t i = 0; i < TILEXR_AIV_STREAM_USE_NUM; i++) {
+        statusList[i] = 0;
+    }
+
     return HCCL_SUCCESS;
 }
 
