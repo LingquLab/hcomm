@@ -60,6 +60,7 @@ using HcclAlgoAttr = struct HcclAlgoAttrDef {
     bool inlineReduceSwitchOn;       // 收到数量时同时完成Reduce计算
     bool isUsedRdmaLevel0;            // Level0 通信域是否使用RDMA
     bool isUsedInterHccsMode;       // 超节点内节点间是否使用HCCS模式
+    bool isA2MC2NeedIbverbs;          // 单机MC2场景是否创建ibverbs comm（不影响全局算法选路）
     std::string identifier;
     std::string collectiveId;
     NICDeployment nicDeployment;
@@ -71,6 +72,7 @@ using HcclAlgoAttr = struct HcclAlgoAttrDef {
         inlineReduceSwitchOn(true),
         isUsedRdmaLevel0(false),
         isUsedInterHccsMode(false),
+        isA2MC2NeedIbverbs(false),
         identifier(""),
         collectiveId(""),
         nicDeployment(NICDeployment::NIC_DEPLOYMENT_DEVICE),

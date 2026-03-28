@@ -241,6 +241,7 @@ namespace hccl
         u32 devicePhyId_;
         s32 deviceLogicId_;
         bool isUsedRdmaLevel0_;
+        bool isA2MC2NeedIbverbs_;
         std::unique_ptr<WorkspaceResource> &workSpaceRes_;
         CCLBufferManager &cclBufferManager_;
         DevType deviceType_;

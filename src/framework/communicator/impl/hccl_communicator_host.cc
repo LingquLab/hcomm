@@ -7756,6 +7756,16 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
+    HcclResult HcclCommunicator::GetCommIbverbs(const std::string &tag, CommBase **comm)
+    {
+        if (tagCommInfo_[tag].commLevel0Rdma.empty()) {
+            *comm = nullptr;
+            return HCCL_E_NOT_FOUND;
+        }
+        *comm = tagCommInfo_[tag].commLevel0Rdma[0].get();
+        return HCCL_SUCCESS;
+    }
+
     HcclResult HcclCommunicator::SetCommResource(u64 commBufferSize, void *commInPtr, void *commOutPtr, void *commExpPtr,
                                                  CommBase *comm, level1StreamInfo_t &streamInfo, Stream &stream)
     {
@@ -7926,6 +7936,18 @@ namespace hccl
                            combinOparaPtr->signalInfo.ipcNotifys[i + rankSize * rxSigleBase].addr);
             }
         }
+
+        // 单机场景下填充 ibverbs 数据
+        if (!isA2MC2MultiServer_) {
+            CommBase *commIbv = nullptr;
+            if (GetCommIbverbs(comm->Tag(), &commIbv) == HCCL_SUCCESS && commIbv != nullptr) {
+                bool isSupportNormalQP = false;
+                CHK_RET(IsSupportAicpuNormalQP(devicePhyId_, isSupportNormalQP));
+                CHK_RET(SetDevIbverbsData(commIbv, isSupportNormalQP, commBufferSize, commInPtr, commOutPtr));
+                HCCL_INFO("[cwh][SetCommResource] Single server: filled ibverbs data for tag[%s]", comm->Tag().c_str());
+            }
+        }
+
         HCCL_DEBUG("[hccl_Mc2_Info] groupname:[%s][%llu], rankSize[%u], rankId[%u], usrRankId[%u], aicpuKfcStreamId[%u], "
                    "commStreamSize[%u]",
                    identifier_.c_str(), hcclMc2Info_.groupName, rankSize, curRankId, usrRankId,

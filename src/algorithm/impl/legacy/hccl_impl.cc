@@ -114,6 +114,7 @@ void hcclImpl::SetAlgoAttr(HcclAlgoAttr &algoAttr)
     inlineReduceSwitchOn_ = algoAttr.inlineReduceSwitchOn;
     isUsedRdmaLevel0_ = algoAttr.isUsedRdmaLevel0;
     isUsedInterHccsMode_ = algoAttr.isUsedInterHccsMode;
+    isA2MC2NeedIbverbs_ = algoAttr.isA2MC2NeedIbverbs;
 
     identifier_ = algoAttr.identifier;
     collectiveId_ = algoAttr.collectiveId;
@@ -552,8 +553,12 @@ HcclResult hcclImpl::CreateCommByAlg(const std::string &tag, const AlgType algTy
         CHK_PRT_RET(!commThreadPtrLevel0_, HCCL_ERROR("[Create][CommByAlg]commTypeInLevel0[%d] threads reset failed.",
             commInfoLevel0.commType), HCCL_E_INTERNAL);
         commThreadWaitResultLevel0 = WaitCommThread(commThreadPtrLevel0_);
-        if (isUsedRdma) {
-            commInfoLevel0.forceRdma = isUsedRdma;
+        // 单机场景下也创建 commLevel0Rdma 用于 ibverbs transport
+        bool needLevel0Rdma = isUsedRdma || (!isA2MC2MultiServer && isA2MC2NeedIbverbs_);
+        HCCL_INFO("[cwh][CreateCommByAlg] needLevel0Rdma[%d] isUsedRdma[%d] isA2MC2MultiServer[%d] isA2MC2NeedIbverbs_[%d]",
+            needLevel0Rdma, isUsedRdma, isA2MC2MultiServer, isA2MC2NeedIbverbs_);
+        if (needLevel0Rdma) {
+            commInfoLevel0.forceRdma = true;
             commThreadPtrLevel0Rdma_.reset(new (std::nothrow) std::thread(&hcclImpl::CreateCommThread, this,
                 hrtErrMGetErrorContextPub(), std::ref(tag), std::ref(inputMem), std::ref(outputMem), std::ref(expMem),
                 std::ref(commInfoLevel0), std::ref(commInfo.commLevel0Rdma),

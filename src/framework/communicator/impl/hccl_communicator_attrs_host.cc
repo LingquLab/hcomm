@@ -1069,7 +1069,10 @@ namespace hccl
         algoAttr.isHaveCpuRank = isHaveCpuRank_;
         algoAttr.inlineReduceSwitchOn = inlineReduceSwitchOn_;
         algoAttr.isUsedRdmaLevel0 = isUsedRdmaLevel0_;
-        HCCL_INFO("[CollectAlgoAttr]:isUsedRdmaLevel0:[%d]", isUsedRdmaLevel0_);
+        // 单机MC2场景：910B 设备均支持 ibverbs，无需依赖 HCCL_INTRA_ROCE_ENABLE 开关
+        algoAttr.isA2MC2NeedIbverbs = (deviceType_ == DevType::DEV_TYPE_910B) || IsSupportEnableRoce();
+        HCCL_INFO("[cwh][CollectAlgoAttr]:isUsedRdmaLevel0:[%d] isA2MC2NeedIbverbs:[%d] deviceType_:[%d]",
+                  isUsedRdmaLevel0_, algoAttr.isA2MC2NeedIbverbs, static_cast<int>(deviceType_));
         algoAttr.isUsedInterHccsMode = isUsedInterHccsMode_;
         algoAttr.identifier = identifier_;
         algoAttr.collectiveId = collectiveId_;

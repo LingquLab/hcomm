@@ -542,6 +542,7 @@ private:
     HcclResult PrintOpbaseKeyTraceInfo(void);
     HcclResult InitPara();
     HcclResult GetComm(const std::string &tag, CommBase **comm);
+    HcclResult GetCommIbverbs(const std::string &tag, CommBase **comm);
     HcclResult Mc2CreateAndLaunchContext(rtStream_t aiCpuStream, bool isOpbaseMode, void **commContext, const std::string &tag = "");
     HcclResult SetCommResource(u64 commBufferSize, void *commInPtr, void *commOutPtr, void *commExpPtr,
         CommBase *comm, level1StreamInfo_t &streamInfo, Stream &stream);
