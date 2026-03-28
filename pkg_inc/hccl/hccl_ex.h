@@ -206,6 +206,7 @@ extern HcclResult HcclAllocComResourceByTiling(HcclComm comm, void* stream, void
 extern HcclResult HcclCustAiCpuKernelLaunch(HcclComm comm, const rtStream_t stm, u64 addr, const std::string &kernelName);
 extern HcclResult TileXrInit(HcclComm comm, const rtStream_t stream, void **tileContext);
 extern HcclResult TileXrDaemon(HcclComm comm, const rtStream_t stream, void *tileContext);
+extern HcclResult TileXrStopDaemon(HcclComm comm, const rtStream_t stream, void *tileContext);
 
 extern HcclResult HcclGetAicpuOpStreamAndNotify(HcclComm comm, rtStream_t* opstream, u8 aicpuNotifyNum,
     void** aicpuNotify);

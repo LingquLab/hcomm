@@ -396,6 +396,17 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
+    HcclResult HcclCommunicator::TileXrStopDaemon(const rtStream_t stream, void *tileContext)
+    {
+        HCCL_INFO("[TileXR][%s] begin", __func__);
+        aclrtStream tmpStream; 
+        aclrtCreateStream(&tmpStream);
+        CHK_RET(CustAiCpuKernelLaunchAndSync(tmpStream, reinterpret_cast<u64>(tileContext), "RunAicpuTileXrStopDaemon"));
+        aclrtDestroyStream(tmpStream);
+        HCCL_INFO("[TileXR][%s] end", __func__);
+        return HCCL_SUCCESS;
+    }
+
     HcclResult HcclCommunicator::SaveTopoDesc(std::string &identifier)
     {
         CommTopo topoType = CommTopo::COMM_TOPO_RESERVED;

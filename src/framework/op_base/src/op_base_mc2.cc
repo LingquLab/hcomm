@@ -144,6 +144,22 @@ HcclResult TileXrDaemon(HcclComm comm, const rtStream_t stream, void *tileContex
     return HCCL_SUCCESS;
 }
 
+HcclResult TileXrStopDaemon(HcclComm comm, const rtStream_t stream, void *tileContext)
+{
+    // 校验
+    CHK_PTR_NULL(comm);
+    CHK_PTR_NULL(stream);
+
+    hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
+    string commIdentifier = hcclComm->GetIdentifier();
+    HCCL_INFO("[TileXR][%s] begin", __func__);
+
+    CHK_RET(hcclComm->TileXrStopDaemon(stream, tileContext));
+
+    HCCL_INFO("[TileXR][%s] end", __func__);
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclAllocComResourceByTiling(HcclComm comm, void* stream, void* Mc2Tiling, void** commContext)
 {
     // 校验

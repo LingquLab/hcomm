@@ -69,6 +69,13 @@ HcclResult hcclComm::TileXrDaemon(const rtStream_t stream, void *tileContext)
     return HCCL_SUCCESS;
 }
 
+HcclResult hcclComm::TileXrStopDaemon(const rtStream_t stream, void *tileContext)
+{
+    CHK_SMART_PTR_NULL(communicator_);
+    CHK_RET(communicator_->TileXrStopDaemon(stream, tileContext));
+    return HCCL_SUCCESS;
+}
+
 HcclResult hcclComm::ReleaseSubComms() const
 {
     CHK_SMART_PTR_NULL(communicator_);

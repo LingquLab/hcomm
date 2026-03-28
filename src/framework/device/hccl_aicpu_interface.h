@@ -20,6 +20,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
 // cwh add define
 __attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args);
 __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args);
+__attribute__((visibility("default"))) uint32_t RunAicpuTileXrStopDaemon(void *args);
 }
 
 #endif // __MC2_AICPU_INTERFACE_HPP__

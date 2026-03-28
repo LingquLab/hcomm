@@ -116,6 +116,11 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
+    HcclResult HcclCommunicator::TileXrStopDaemon(const rtStream_t stream, void *tileContext)
+    {
+        return HCCL_SUCCESS;
+    }
+
     HcclResult HcclCommunicator::Init(HcclCommParams &params, const RankTable_t &rankTable)
     {
         return HCCL_SUCCESS;

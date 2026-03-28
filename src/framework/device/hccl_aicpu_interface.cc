@@ -270,4 +270,29 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrDaemon(void *args)
     return HCCL_SUCCESS;
 }
 
+__attribute__((visibility("default"))) uint32_t RunAicpuTileXrStopDaemon(void *args) {
+    HCCL_INFO("[TileXR][%s] enter", __func__);
+
+    if (!args) {
+        HCCL_ERROR("[TileXR][%s] args is null.");
+        return HCCL_E_PARA;
+    }
+
+    KFCResInitTask *ctxArgs = reinterpret_cast<KFCResInitTask *>(args);
+    if (!ctxArgs->context) {
+        HCCL_ERROR("[TileXR][%s] args context is null.");
+        return HCCL_E_PARA;
+    }
+
+    TileXrContext *tileCtx = reinterpret_cast<TileXrContext *>(ctxArgs->context);
+    TileXrStreamInfo &streamInfo = tileCtx->streamInfo;
+    uint32_t *statusList = reinterpret_cast<uint32_t *>(streamInfo.statusList);
+    // aicpu退出
+    for (uint32_t i = 0; i < TILEXR_AIV_STREAM_USE_NUM; i++) {
+        statusList[i] = 1;
+    }
+    HCCL_INFO("[TileXR][%s] end", __func__);
+    return HCCL_SUCCESS;
+}
+
 }  // extern "C"

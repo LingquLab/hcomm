@@ -47,6 +47,8 @@ public:
     HcclResult CustAiCpuKernelLaunch(const rtStream_t stream, u64 addr, const std::string &kernelName);
     HcclResult TileXrInit(const rtStream_t stream, void **tileContext);
     HcclResult TileXrDaemon(const rtStream_t stream, void *tileContext);
+    HcclResult TileXrStopDaemon(const rtStream_t stream, void *tileContext);
+
 
     /**********************************************************************
      函 数 名  : hcclComm::init

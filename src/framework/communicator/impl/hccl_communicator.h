@@ -117,6 +117,7 @@ public:
     HcclResult TileXrInit(const rtStream_t stream, void **tileContext);
     HcclResult TileXrDeInit();
     HcclResult TileXrDaemon(const rtStream_t stream, void *tileContext);
+    HcclResult TileXrStopDaemon(const rtStream_t stream, void *tileContext);
 
     virtual HcclResult Stop();
     virtual HcclResult Resume();
