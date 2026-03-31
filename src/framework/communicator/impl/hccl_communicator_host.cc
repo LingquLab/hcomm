@@ -5944,6 +5944,9 @@ namespace hccl
         opResPara_.tinyMem = reinterpret_cast<u64>(tinySendRecvMem.ptr());
         opResPara_.tinyMemSize = reinterpret_cast<u64>(tinySendRecvMem.size());
         opResPara_.opEntry = GetExternalInputHcclEnableEntryLog();
+        opResPara_.tileXrContext = reinterpret_cast<u64>(tileXrCtxDev_.ptr());
+        HCCL_INFO("[TileXR][%s] copy tilexr context to mc2 context. rankId[%u] tileXrContext[%p]",
+            __func__, userRank_, tileXrCtxDev_.ptr());
 
         CHK_RET(BuildOpLocalResParam(algResource, newTag));
         CHK_RET(BuildOpRemoteResParam(algResource, newTag, opType));
