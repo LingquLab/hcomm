@@ -6772,8 +6772,19 @@ namespace hccl
         }
         // 多机或单机ibverbs场景需要初始化NIC
         if ((isA2MC2MultiServer_ || transDevIbverbsDataMem_ != nullptr) && !isNeedInitNic_) {
-            HCCL_INFO("[cwh][CreateCommAndStreamRes] InitNic for MC2: isMultiServer[%d] hasIbverbs[%d]",
-                isA2MC2MultiServer_, transDevIbverbsDataMem_ != nullptr);
+            // 单机ibverbs场景：devIpAddr_可能为空，需要从rankInfoList_填充
+            if (!isA2MC2MultiServer_ && devIpAddr_.empty()) {
+                for (const auto &rankInfo : rankInfoList_) {
+                    if (rankInfo.userRank == userRank_ && !rankInfo.nicIp.empty()) {
+                        devIpAddr_ = rankInfo.nicIp;
+                        HCCL_INFO("[cwh][CreateCommAndStreamRes] Single server ibverbs: filled devIpAddr_ from rankInfoList_, size[%zu]",
+                            devIpAddr_.size());
+                        break;
+                    }
+                }
+            }
+            HCCL_INFO("[cwh][CreateCommAndStreamRes] InitNic for MC2: isMultiServer[%d] hasIbverbs[%d] devIpAddr_.size[%zu]",
+                isA2MC2MultiServer_, transDevIbverbsDataMem_ != nullptr, devIpAddr_.size());
             InitNic(true);
         }
 
