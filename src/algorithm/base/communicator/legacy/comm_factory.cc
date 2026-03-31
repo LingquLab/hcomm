@@ -261,12 +261,13 @@ HcclResult CommFactory::GetIsUsedRdma(const CommParaInfo &commParaInfo, bool &is
             }
         }
     }
-    // 使能RDMA的场景: 1.跨超节点  2.跨server且不使能HCCS  3.PCIE连接且使能RDMA开关
+    // 使能RDMA的场景: 1.跨超节点  2.跨server且不使能HCCS  3.PCIE连接且使能RDMA开关  4.强制RDMA(单机MC2 ibverbs)
     isUsedRdma = (isInterSuperPod) ||
-                 (isInterServer && !isUsedInterHccsMode_) || (isConnectedWithPcie && isUsedRdmaLevel0_);
-    HCCL_INFO("[GetIsUsedRdma]isUsedRdma[%d], isInterSuperPod[%d], isInterServer[%d], isUsedInterHccsMode_[%d], "\
-        "isConnectedWithPcie[%d], isUsedRdmaLevel0_[%d]", isUsedRdma, isInterSuperPod, isInterServer,
-        isUsedInterHccsMode_, isConnectedWithPcie, isUsedRdmaLevel0_);
+                 (isInterServer && !isUsedInterHccsMode_) || (isConnectedWithPcie && isUsedRdmaLevel0_) ||
+                 commParaInfo.forceRdma;
+    HCCL_INFO("[cwh][GetIsUsedRdma]isUsedRdma[%d], isInterSuperPod[%d], isInterServer[%d], isUsedInterHccsMode_[%d], "\
+        "isConnectedWithPcie[%d], isUsedRdmaLevel0_[%d], forceRdma[%d]", isUsedRdma, isInterSuperPod, isInterServer,
+        isUsedInterHccsMode_, isConnectedWithPcie, isUsedRdmaLevel0_, commParaInfo.forceRdma);
     return HCCL_SUCCESS;
 }
 

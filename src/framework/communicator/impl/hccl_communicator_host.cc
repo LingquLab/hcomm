@@ -6879,6 +6879,22 @@ namespace hccl
             if (isSupportAIVNormalQP && isA2MC2IntraHie_) {
                 CHK_RET(H2DAiRMAInfo(tag, aiCpuStream));
             }
+        } else {
+            // 单机双传输通道：拷贝 ibverbs transport 信息到 device 侧
+            if (transDevIbverbsDataMem_ != nullptr) {
+                const u64 ibverbsDataSize = transDevIbverbsDataMem_->size();
+                CHK_RET(DeviceMem::alloc(ibverbsDataBuffer_, ibverbsDataSize));
+                CHK_RET(hrtMemAsyncCopy(ibverbsDataBuffer_.ptr(),
+                                             ibverbsDataBuffer_.size(),
+                                             transDevIbverbsDataMem_->ptr(),
+                                             ibverbsDataSize,
+                                             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE,
+                                             aiCpuStream));
+                combinOparaPtr->ibverbsData = reinterpret_cast<u64>(ibverbsDataBuffer_.ptr());
+                combinOparaPtr->ibverbsDataSize = ibverbsDataSize;
+                HCCL_INFO("[cwh][Mc2CreateAndLaunchContext] Single server: set ibverbsData to [%llu], size [%llu]",
+                          combinOparaPtr->ibverbsData, ibverbsDataSize);
+            }
         }
 
         combinOparaPtr->tileXrContext = reinterpret_cast<u64>(tileXrCtxDev_.ptr());
@@ -7840,8 +7856,21 @@ namespace hccl
                        combinOparaPtr->streamInfo[0].cqIds,
                        combinOparaPtr->streamInfo[0].logicCqids);
         } else {
+            // 单机双传输通道：获取 P2P comm 和 ibverbs comm
+            CommBase *commIbv = nullptr;
+            bool isSupportNormalQP = false;
+            TransportDeviceNormalData *transDevIbverbsData = nullptr;
+            if (GetCommIbverbs(comm->Tag(), &commIbv) == HCCL_SUCCESS && commIbv != nullptr) {
+                CHK_RET(IsSupportAicpuNormalQP(devicePhyId_, isSupportNormalQP));
+                CHK_RET(AllocAndClearHostMem(sizeof(TransportDeviceNormalData) * rankSize, transDevIbverbsDataMem_));
+                transDevIbverbsData = reinterpret_cast<TransportDeviceNormalData*>(transDevIbverbsDataMem_->ptr());
+                HCCL_INFO("[cwh][SetCommResource] Single server dual transport: P2P comm[%p] + ibverbs comm[%p]",
+                    comm, commIbv);
+            }
+
             for (u32 i = 0; i < rankSize; i++) {
                 if (i != curRankId) {
+                    // P2P transport: 填充 windowsIn/Out/Exp
                     void *bufferIn;
                     void *bufferOut;
                     std::vector<void *> remotePtrVec;
@@ -7870,6 +7899,36 @@ namespace hccl
 
                     CHK_RET(GetAiCpuNotifyData(streamInfo.ringDeviceSignal[idx],
                                                combinOparaPtr->signalInfo.noIpcNotifys[i + rankSize]));
+
+                    // ibverbs transport: 填充 transDevIbverbsData[i]
+                    if (transDevIbverbsData != nullptr) {
+                        auto &data = transDevIbverbsData[i];
+                        const auto transport = commIbv->GetTransportByRank(i);
+                        void *ibvBufIn = nullptr;
+                        void *ibvBufOut = nullptr;
+                        u32 remoteInMemKey = 0;
+                        u32 remoteOutMemKey = 0;
+                        CHK_RET(transport->GetRemoteMem(UserMemType::INPUT_MEM, &ibvBufIn));
+                        CHK_RET(transport->GetRemoteMem(UserMemType::OUTPUT_MEM, &ibvBufOut));
+                        data.remoteInputMem.addr = reinterpret_cast<uint64_t>(ibvBufIn);
+                        data.remoteOutputMem.addr = reinterpret_cast<uint64_t>(ibvBufOut);
+                        CHK_RET(transport->GetRemoteMemSize(UserMemType::INPUT_MEM, data.remoteInputMem.size));
+                        CHK_RET(transport->GetRemoteMemSize(UserMemType::OUTPUT_MEM, data.remoteOutputMem.size));
+                        if (transport->GetTransportType() == TransportType::TRANS_TYPE_IBV_EXP) {
+                            CHK_RET(transport->GetRemoteMemKey(UserMemType::INPUT_MEM, &remoteInMemKey));
+                            CHK_RET(transport->GetRemoteMemKey(UserMemType::OUTPUT_MEM, &remoteOutMemKey));
+                            data.remoteInputMem.key = remoteInMemKey;
+                            data.remoteOutputMem.key = remoteOutMemKey;
+                            CHK_RET(transport->GetLocalMemDetails(UserMemType::INPUT_MEM, data.localInputMem));
+                            CHK_RET(transport->GetLocalMemDetails(UserMemType::OUTPUT_MEM, data.localOutputMem));
+                            std::vector<HcclQpInfoV2> qpInfos;
+                            CHK_RET(transport->GetAiQpInfo(qpInfos));
+                            data.qpInfo = qpInfos[0];
+                        }
+                        if (isSupportNormalQP) {
+                            data.qpMode = QPMode::NORMAL;
+                        }
+                    }
                     idx++;
                 } else {
                     combinOparaPtr->windowsIn[i] = reinterpret_cast<u64>(commInPtr);
@@ -7880,6 +7939,15 @@ namespace hccl
                     combinOparaPtr->signalInfo.ipcNotifys[i + rankSize].resId = INVALID_U64;
                     combinOparaPtr->signalInfo.ipcNotifys[i + rankSize * txSigleBase].resId = INVALID_U64;
                     combinOparaPtr->signalInfo.ipcNotifys[i + rankSize * rxSigleBase].resId = INVALID_U64;
+
+                    // ibverbs transport: 填充本rank信息
+                    if (transDevIbverbsData != nullptr) {
+                        auto &data = transDevIbverbsData[i];
+                        data.localInputMem.addr = reinterpret_cast<uint64_t>(commInPtr);
+                        data.localInputMem.size = commBufferSize;
+                        data.localOutputMem.addr = reinterpret_cast<uint64_t>(commOutPtr);
+                        data.localOutputMem.size = commBufferSize;
+                    }
                 }
                 HCCL_INFO("group[%s] successfully set windowsIn & windowsOut & windowsExp info: userRank[%u], groupRank[%u], "
                           "windowsIn[0x%llx], InSize[0x%llx], windowOut[0x%llx], OutSize[0x%llx], windowExp[0x%llx], ExpSize[0x%llu]",
@@ -7934,17 +8002,6 @@ namespace hccl
                            combinOparaPtr->signalInfo.ipcNotifys[i + rankSize * rxSigleBase].devId,
                            combinOparaPtr->signalInfo.ipcNotifys[i + rankSize * rxSigleBase].tsId,
                            combinOparaPtr->signalInfo.ipcNotifys[i + rankSize * rxSigleBase].addr);
-            }
-        }
-
-        // 单机场景下填充 ibverbs 数据
-        if (!isA2MC2MultiServer_) {
-            CommBase *commIbv = nullptr;
-            if (GetCommIbverbs(comm->Tag(), &commIbv) == HCCL_SUCCESS && commIbv != nullptr) {
-                bool isSupportNormalQP = false;
-                CHK_RET(IsSupportAicpuNormalQP(devicePhyId_, isSupportNormalQP));
-                CHK_RET(SetDevIbverbsData(commIbv, isSupportNormalQP, commBufferSize, commInPtr, commOutPtr));
-                HCCL_INFO("[cwh][SetCommResource] Single server: filled ibverbs data for tag[%s]", comm->Tag().c_str());
             }
         }
 
