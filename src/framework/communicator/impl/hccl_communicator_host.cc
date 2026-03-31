@@ -6770,7 +6770,10 @@ namespace hccl
                 }
             }
         }
-        if (isA2MC2MultiServer_ && !isNeedInitNic_) {
+        // 多机或单机ibverbs场景需要初始化NIC
+        if ((isA2MC2MultiServer_ || transDevIbverbsDataMem_ != nullptr) && !isNeedInitNic_) {
+            HCCL_INFO("[cwh][CreateCommAndStreamRes] InitNic for MC2: isMultiServer[%d] hasIbverbs[%d]",
+                isA2MC2MultiServer_, transDevIbverbsDataMem_ != nullptr);
             InitNic(true);
         }
 
