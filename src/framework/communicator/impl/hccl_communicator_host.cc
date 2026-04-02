@@ -1434,6 +1434,7 @@ namespace hccl
             }
 
             if (IsEnableRoce()) {
+                HCCL_INFO("[cwh][InitRaResource] Calling InitNic from InitRaResource, IsEnableRoce=true");
                 CHK_RET(InitNic()); // isUsedRdmaLevel0_默认为false，若初始化网卡时，网卡IP有效才根据环境变量配置
             }
         }
@@ -2356,7 +2357,12 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitNic(bool isMC2ReInit)
     {
+        HCCL_INFO("[cwh][InitNic] Called with isMC2ReInit=%d, servRankInfo_.size()=%zu, isDiffDeviceModule_=%d, "
+            "GetExternalInputIntraRoceSwitch()=%d, devIpAddr_.size()=%zu, nicDeployment_=%d",
+            isMC2ReInit, servRankInfo_.size(), isDiffDeviceModule_, GetExternalInputIntraRoceSwitch(),
+            devIpAddr_.size(), static_cast<int>(nicDeployment_));
         if (!GetExternalInputIntraRoceSwitch() && servRankInfo_.size() == 1 && isDiffDeviceModule_ && !isMC2ReInit) {
+            HCCL_INFO("[cwh][InitNic] Early return due to single-server condition");
             return HCCL_SUCCESS;
         }
         u32 backupDevPhyId = INVALID_INT;

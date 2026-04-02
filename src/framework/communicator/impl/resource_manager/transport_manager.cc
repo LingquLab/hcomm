@@ -758,6 +758,12 @@ HcclResult TransportManager::CreateDestSockets(const std::string &tag, RankId re
 
     HcclResult ret = HCCL_SUCCESS;
     if (isInterRdma || Is310PDevice()) {
+        HCCL_INFO("[cwh][CreateDestSockets] Before netDevCtx lookup: netDevCtxMap_.size()=%zu, nicDeployment_=%d, "
+            "devIpAddr_.size()=%zu, hostIp_=%s",
+            netDevCtxMap_.size(), static_cast<int>(nicDeployment_), devIpAddr_.size(), hostIp_.GetReadableIP());
+        if (nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_DEVICE && !devIpAddr_.empty()) {
+            HCCL_INFO("[cwh][CreateDestSockets] Looking up devIpAddr_[0]=%s", devIpAddr_[0].GetReadableIP());
+        }
         netDevCtx = nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_DEVICE ?
             netDevCtxMap_[devIpAddr_[0]]: netDevCtxMap_[hostIp_];
         if (isBackup && nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_DEVICE) {

@@ -72,6 +72,8 @@ public:
         std::unordered_map<std::string, std::map<u32, HcclIpAddress>> &rankDevicePhyIdNicInfoMap,
         std::vector<u32> &ranksPort, bool isSetHDCModeInfo, bool isUseRankPort);
 
+    size_t GetNetDevCtxMapSize() const { return netDevCtxMap_.size(); }
+
 protected:
     /* 禁止用户对工厂类的实体做拷贝构造或拷贝赋值的操作，内部有指针成员变量 */
     CommFactory(const CommFactory &) = delete;

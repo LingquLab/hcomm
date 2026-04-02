@@ -558,6 +558,8 @@ HcclResult hcclImpl::CreateCommByAlg(const std::string &tag, const AlgType algTy
         HCCL_INFO("[cwh][CreateCommByAlg] needLevel0Rdma[%d] isUsedRdma[%d] isA2MC2MultiServer[%d] isA2MC2NeedIbverbs_[%d]",
             needLevel0Rdma, isUsedRdma, isA2MC2MultiServer, isA2MC2NeedIbverbs_);
         if (needLevel0Rdma) {
+            HCCL_INFO("[cwh][CreateCommByAlg] Before creating commLevel0Rdma: netDevCtxMap_.size()=%zu",
+                commFactory_->GetNetDevCtxMapSize());
             commInfoLevel0.forceRdma = true;
             commThreadPtrLevel0Rdma_.reset(new (std::nothrow) std::thread(&hcclImpl::CreateCommThread, this,
                 hrtErrMGetErrorContextPub(), std::ref(tag), std::ref(inputMem), std::ref(outputMem), std::ref(expMem),
