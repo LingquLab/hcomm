@@ -642,6 +642,7 @@ extern HcclResult QuerySqStatus(uint32_t devId, uint32_t sqId, uint32_t &sqHead,
 extern HcclResult QuerySqStatusByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t type, uint32_t &outVal);
 extern HcclResult ConfigSqStatusByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t type, uint32_t value);
 extern HcclResult QuerySqBaseAddr(uint32_t devId, uint32_t sqId, u64 &outVal);
+extern HcclResult QuerySqAddrByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t type, u64 &outVal);
 using CqeStatus = dfx::CqeStatus;
 using CqeQueryInput = dfx::CqeQueryInput;
 extern CqeStatus CqReportRecv(const CqeQueryInput& cqeQueryInput, rtLogicCqReport_t &cqeException);

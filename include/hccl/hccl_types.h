@@ -84,6 +84,7 @@ typedef struct TileXrStreamInfoDef {
     uint32_t sqidList[TILEXR_AIV_STREAM_MAX_NUM];  // streamSqId数组首地址 HBM, uint32_t*
     uint32_t taskIdList[TILEXR_AIV_STREAM_MAX_NUM];  // taskId数组首地址 HBM, uint32_t*
     uint64_t sqBaseList[TILEXR_AIV_STREAM_MAX_NUM];  // stream内部队列地址数组首地址 HBM, uint64_t*
+    uint64_t sqRegBaseList[TILEXR_AIV_STREAM_MAX_NUM]; // stream内部队列寄存器地址数组首地址 HBM, uint64_t*
 } TileXrStreamInfo;
 
 // TileXR AICPU 上下文，包含设备 ID 和流信息

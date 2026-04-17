@@ -48,6 +48,30 @@ HcclResult QuerySqBaseAddr(uint32_t devId, uint32_t sqId, u64 &outVal)
     return HCCL_SUCCESS;
 }
 
+HcclResult QuerySqAddrByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t type, u64 &outVal)
+{
+    CHK_PRT_RET((halSqCqQuery == nullptr), HCCL_ERROR("halSqCqQuery is nullptr, "
+        "Does not support this interface."), HCCL_E_DRV);
+    halSqCqQueryInfo queryinfo;
+    queryinfo.tsId = 0;
+    queryinfo.sqId = sqId;
+    queryinfo.cqId = 0;
+    queryinfo.type = DRV_NORMAL_TYPE;
+
+    queryinfo.prop = type;
+    uint32_t ret = halSqCqQuery(devId, &queryinfo);
+    if (ret != 0) {
+        HCCL_ERROR("halSqCqQuery sq base addr failed. ret = %d sqid:%d\n", ret, queryinfo.sqId);
+        return HCCL_E_DRV;
+    }
+
+    outVal = ((static_cast<uint64_t>(queryinfo.value[0])) << UINT32_BIT_NUM) | queryinfo.value[1];
+
+    HCCL_DEBUG("valu1:%x. value0:%x, outValue:%p", queryinfo.value[1], queryinfo.value[0], outVal);
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult QuerySqStatusByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t type, uint32_t &outVal)
 {
     CHK_PRT_RET((halSqCqQuery == nullptr), HCCL_ERROR("halSqCqQuery is nullptr, "

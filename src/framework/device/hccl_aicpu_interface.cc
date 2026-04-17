@@ -152,6 +152,9 @@ __attribute__((visibility("default"))) uint32_t RunAicpuTileXrInit(void *args) {
         u64 sqAddr = 0;
         CHK_RET(QuerySqBaseAddr(devId, streamInfo.sqidList[i], sqAddr));
         streamInfo.sqBaseList[i] = sqAddr;
+        u64 sqRegAddr = 0;
+        CHK_RET(QuerySqAddrByType(devId, streamInfo.sqidList[i], DRV_SQCQ_PROP_SQ_REG_BASE, sqRegAddr));
+        streamInfo.sqRegBaseList[i] = sqRegAddr;
     }
 
     HCCL_INFO("[TileXR][%s] collect stream SQ info end", __func__);
